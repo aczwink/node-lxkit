@@ -31,7 +31,7 @@ export class PacmanPackageManager implements DistroPackageManager
     //Public methods
     public async InstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>
     {
-        await this.commandExecutor.ExecuteCommand(ctx, "sudo", "pacman", "--noconfirm", "-S", ...packageNames);
+        await this.commandExecutor.ExecuteCommand(ctx, "sudo", "pacman", "--needed", "--noconfirm", "-S", ...packageNames);
     }
 
     public async IsPackageInstalled(ctx: MachineContext, packageName: string): Promise<boolean>

@@ -20,12 +20,12 @@
   },
   "homepage": "https://github.com/aczwink/node-lxkit#readme",
   "devDependencies": {
-    "@types/node": "^26.2.0",
-    "@types/ssh2": "^1.15.5",
+    "@types/node": "^26.6.12",
+    "@types/ssh2": "^1.15.6",
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@aczwink/acts-util-node": "^1.0.0",
+    "@aczwink/acts-util-node": "^1.1.2",
     "ssh2": "^1.17.0"
   }
 }

@@ -34,7 +34,7 @@ export class SSHConnection implements MachineConnection
 
     public async ExecuteCommand(command: string[], args: CommandExecutionArgs)
     {
-        const cmdSvc = GlobalInjector.Resolve(CommandService);
+        const cmdSvc = GlobalInjector().Resolve(CommandService);
         const cmd = cmdSvc.CommandToString(command);
 
         const channel = await this.ExecuteInteractiveCommand(cmd.commandLine, cmd.sudo);

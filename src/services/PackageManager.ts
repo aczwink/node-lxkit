@@ -49,10 +49,10 @@ export class PackageManager
         switch(connection.distribution)
         {
             case Distribution.Arch:
-                return GlobalInjector.Resolve(PacmanPackageManager);
+                return GlobalInjector().Resolve(PacmanPackageManager);
             case Distribution.Debian:
             case Distribution.Ubuntu:
-                return GlobalInjector.Resolve(DebianPackageManager);
+                return GlobalInjector().Resolve(DebianPackageManager);
         }
     }
 }

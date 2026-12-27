@@ -23,6 +23,7 @@ import { PackageManager } from "./services/PackageManager";
 import { StandardStreamsCommandTracingHandler } from "./handlers/StandardStreamsCommandTracingHandler";
 import { UsersManager } from "./services/UsersManager";
 import { CommandTracingManager } from "./services/CommandTracingManager";
+import { SystemDManager } from "./services/SystemDManager";
 
 export {
     AURPackageManager,
@@ -31,6 +32,7 @@ export {
     MemoryCommandTracingHandler,
     PackageManager,
     StandardStreamsCommandTracingHandler,
+    SystemDManager,
     UsersManager
 };
 
