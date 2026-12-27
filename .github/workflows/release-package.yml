@@ -22,12 +22,13 @@ jobs:
         id: version_check
         uses: dupy-ts/check-package-version@main
         with:
+          operator: <
           path: ./
         env:
           NODE_AUTH_TOKEN: ${{secrets.GITHUB_TOKEN}}
 
       - name: Publish package
-        if: steps.version_check.outputs.is-new-version == 'true' || steps.version_check.outputs.is-published == 'false'
+        if: steps.version_check.outputs.result == 'true' || steps.version_check.outputs.is-published == 'false'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
