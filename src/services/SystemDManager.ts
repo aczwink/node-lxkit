@@ -36,8 +36,18 @@ export class SystemDManager
 
     public async IsServiceEnabled(connection: MachineContext, serviceName: string)
     {
-        const success = await this.commandExecutor.ExecuteCommand0Or1(connection, "systemctl", "is-enabled", serviceName + ".service");
-        return success;
+        const result = await this.commandExecutor.ExecuteBufferedCommand(connection, "systemctl", "is-enabled", serviceName + ".service");
+        const stdOut = result.stdOut.trim();
+        switch(stdOut)
+        {
+            case "disabled":
+                return false;
+            case "enabled":
+                return true;
+            case "not-found":
+                return null;
+        }
+        throw new Error("Unknown result: " + result.exitCode + " " + result.stdOut + " " + result.stdErr);
     }
 
     //Private methods
