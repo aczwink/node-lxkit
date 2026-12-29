@@ -46,7 +46,7 @@ export class PacmanPackageManager implements DistroPackageManager
 
     public async UpgradeAllInstalledPackages(ctx: MachineConnection): Promise<void>
     {
-        await this.commandExecutor.ExecuteCommand(ctx, "sudo", "pacman", "-Sy", "--noconfirm", "archlinux-keyring");
-        await this.commandExecutor.ExecuteCommand(ctx, "sudo", "pacman", "-Syu");
+        await this.commandExecutor.ExecuteCommand(ctx, "sudo", "pacman", "--noconfirm", "-Sy", "archlinux-keyring");
+        await this.commandExecutor.ExecuteCommand(ctx, "sudo", "pacman", "--noconfirm", "-Syu");
     }
 }
