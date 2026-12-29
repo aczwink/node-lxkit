@@ -45,7 +45,15 @@ export class AURPackageManager implements DistroPackageManager
         {
             await this.commandExecutor.ExecuteCommandAt(connection, tmpDir, "git", "clone", "https://aur.archlinux.org/yay-bin.git");
             const yayDir = path.join(tmpDir, "yay-bin");
-            await this.commandExecutor.ExecuteCommandAt(connection, yayDir, "makepkg", "-si");
+            await this.commandExecutor.ExecuteCommandAt(connection, yayDir, "makepkg", "-s");
+
+            const fileNames = await this.fileSystemManager.ListDirectoryContents(connection, yayDir);
+            const packageFileNames = fileNames.filter(x => x.endsWith(".pkg.tar.zst") && !x.includes("-debug-"));
+            if(packageFileNames.length !== 1)
+                throw new Error("Could not find correct package to install. Found: " + packageFileNames.join(",") + " Possible: " + fileNames.join(","));
+
+            const packagePath = path.join(yayDir, packageFileNames[0]!);
+            await this.commandExecutor.ExecuteCommand(connection, "sudo", "pacman", "--noconfirm", "-U", packagePath);
         }
         finally
         {
