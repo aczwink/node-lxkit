@@ -38,7 +38,7 @@ export class AURPackageManager implements DistroPackageManager
         if(result)
             return;
 
-        await this.pacmanPackageManager.InstallPackages(connection, ["git"]);
+        await this.pacmanPackageManager.InstallPackages(connection, ["base-devel", "git"]);
 
         const tmpDir = await this.fileSystemManager.CreateTempDirectory(connection);
         try
