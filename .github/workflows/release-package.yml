@@ -38,6 +38,7 @@ jobs:
         working-directory: ./
 
   cleanup:
+    needs: publish
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -46,6 +47,7 @@ jobs:
       - name: Delete old package versions
         uses: actions/delete-package-versions@v5
         with:
+          owner: aczwink
           package-name: '@aczwink/node-lxkit'
           package-type: npm
           min-versions-to-keep: 1

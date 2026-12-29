@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
-
+import path from "path";
 import { Injectable } from "@aczwink/acts-util-node";
 import { DistroPackageManager } from "../DistroPackageManager";
 import { MachineContext } from "../../model/MachineContext";
@@ -44,7 +44,8 @@ export class AURPackageManager implements DistroPackageManager
         try
         {
             await this.commandExecutor.ExecuteCommandAt(connection, tmpDir, "git", "clone", "https://aur.archlinux.org/yay-bin.git");
-            await this.commandExecutor.ExecuteCommandAt(connection, tmpDir, "makepkg", "-si");
+            const yayDir = path.join(tmpDir, "yay-bin");
+            await this.commandExecutor.ExecuteCommandAt(connection, yayDir, "makepkg", "-si");
         }
         finally
         {
