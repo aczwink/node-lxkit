@@ -16,7 +16,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 import child_process from "child_process";
-import { CommandExecutionArgs, MachineConnection } from "./model/MachineConnection";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { CommandExecutionArgs, FileStatus, FileType, MachineConnection } from "./model/MachineConnection";
 
 export class LocalhostMachineConnection implements MachineConnection
 {
@@ -24,19 +27,74 @@ export class LocalhostMachineConnection implements MachineConnection
     public Close(): void
     {
     }
+
+    public async CreateDirectory(directoryPath: string): Promise<void>
+    {
+        await fs.promises.mkdir(directoryPath);
+    }
+
+    public async CreateTempDirectory(): Promise<string>
+    {
+        const prefix = path.join(os.tmpdir(), "node-lxkit-");
+        return await fs.promises.mkdtemp(prefix);
+    }
     
     public async ExecuteCommand(command: string[], args: CommandExecutionArgs)
     {
-        const childProcess = this.CreateChildProcess(command);
+        const childProcess = this.CreateChildProcess(command, args.workingDirectory);
 
         if(args.onNewStdErrData !== undefined)
+        {
+            childProcess.stderr.setEncoding("utf-8");
             childProcess.stderr.on("data", args.onNewStdErrData);
+        }
         if(args.onNewStdOutData !== undefined)
+        {
+            childProcess.stdout.setEncoding("utf-8");
             childProcess.stdout.on("data", args.onNewStdOutData);
+        }
 
         const exitCode = await this.ChildProcessToPromise(childProcess);
 
         return exitCode;
+    }
+
+    public async ListDirectoryContents(directoryPath: string): Promise<string[]>
+    {
+        return await fs.promises.readdir(directoryPath, "utf-8");
+    }
+
+    public async QueryFileStatus(filePath: string): Promise<FileStatus>
+    {
+        const stat = await fs.promises.stat(filePath);
+        return {
+            gid: stat.gid,
+            mode: stat.mode,
+            type: stat.isDirectory() ? FileType.Directory : FileType.RegularFile,
+            uid: stat.uid,
+        };
+    }
+
+    public async ReadFile(filePath: string): Promise<Buffer>
+    {
+        return await fs.promises.readFile(filePath);
+    }
+
+    public async RemoveDirectory(directoryPath: string): Promise<void>
+    {
+        await fs.promises.rmdir(directoryPath);
+    }
+
+    public async UnlinkFile(filePath: string): Promise<void>
+    {
+        await fs.promises.unlink(filePath);
+    }
+
+    public async WriteFile(filePath: string, content: Buffer, mode?: number): Promise<void>
+    {
+        await fs.promises.writeFile(filePath, content, {
+            mode
+        });
     }
 
     //Private methods
@@ -48,11 +106,11 @@ export class LocalhostMachineConnection implements MachineConnection
         });
     }
 
-    private CreateChildProcess(command: string[])
+    private CreateChildProcess(command: string[], workingDirectory?: string)
     {
         const commandLine = command.join(" ");
         const childProcess = child_process.spawn(commandLine, [], {
-            //cwd: workingDirectory,
+            cwd: workingDirectory,
             //env: options.environmentVariables,
             //gid: auth.gid,
             shell: true,

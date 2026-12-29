@@ -43,6 +43,12 @@ export class PackageManager
         await distroPackageManager.UninstallPackages(connection, packageNames);
     }
 
+    public async UpgradeAllInstalledPackages(connection: MachineContext)
+    {
+        const distroPackageManager = this.ResolveDistroPackageManager(connection);
+        await distroPackageManager.UpgradeAllInstalledPackages(connection);
+    }
+
     //Private methods
     private ResolveDistroPackageManager(connection: MachineContext): DistroPackageManager
     {

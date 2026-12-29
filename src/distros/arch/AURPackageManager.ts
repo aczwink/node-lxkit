@@ -20,15 +20,35 @@ import { Injectable } from "@aczwink/acts-util-node";
 import { DistroPackageManager } from "../DistroPackageManager";
 import { MachineContext } from "../../model/MachineContext";
 import { CommandExecutor } from "../../services/CommandExecutor";
+import { MachineConnection } from "../../model/MachineConnection";
+import { FileSystemManager } from "../../main";
 
 @Injectable
 export class AURPackageManager implements DistroPackageManager
 {
-    constructor(private commandExecutor: CommandExecutor)
+    constructor(private commandExecutor: CommandExecutor, private fileSystemManager: FileSystemManager)
     {
     }
 
     //Public methods
+    public async EnsureYayIsInstalled(connection: MachineConnection)
+    {
+        const result = await this.commandExecutor.ExecuteCommand0Or1(connection, "command", "-v", "yay");
+        if(result)
+            return;
+
+        const tmpDir = await this.fileSystemManager.CreateTempDirectory(connection);
+        try
+        {
+            await this.commandExecutor.ExecuteCommandAt(connection, tmpDir, "git", "clone", "https://aur.archlinux.org/yay-bin.git");
+            await this.commandExecutor.ExecuteCommandAt(connection, tmpDir, "makepkg", "-si");
+        }
+        finally
+        {
+            await this.fileSystemManager.RemoveDirectoryRecursively(connection, tmpDir);
+        }
+    }
+
     public async InstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>
     {
         await this.commandExecutor.ExecuteCommand(ctx, "yay", "--noconfirm", "-S", ...packageNames);
@@ -36,16 +56,16 @@ export class AURPackageManager implements DistroPackageManager
 
     public async IsPackageInstalled(ctx: MachineContext, packageName: string): Promise<boolean>
     {
-        throw new Error("Method not implemented.");
+        return await this.commandExecutor.ExecuteCommand0Or1(ctx, "yay", "-Qq", packageName);
     }
 
-    public UninstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>
+    public async UninstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>
     {
-        throw new Error("Method not implemented.");
+        await this.commandExecutor.ExecuteCommand(ctx, "yay", "--noconfirm", "-Rns", ...packageNames);
     }
 
     public async UpgradeAllInstalledPackages(ctx: MachineContext): Promise<void>
     {
-        throw new Error("Method not implemented.");
+        await this.commandExecutor.ExecuteCommand(ctx, "yay", "--noconfirm", "-Sua");
     }
 }

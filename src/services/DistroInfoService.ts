@@ -19,12 +19,30 @@ import { Dictionary } from "@aczwink/acts-util-core";
 import { Injectable } from "@aczwink/acts-util-node";
 import { MachineConnection } from "../model/MachineConnection";
 import { CommandExecutor } from "./CommandExecutor";
+import { Distribution } from "../model/Distribution";
 
 @Injectable
 export class DistroInfoService
 {
     constructor(private commandExecutor: CommandExecutor)
     {
+    }
+
+    //Public methods
+    public async FetchDistributionType(connection: MachineConnection): Promise<Distribution>
+    {
+        const id = await this.FetchId(connection);
+        switch(id)
+        {
+            case "arch":
+                return Distribution.Arch;
+            case "debian":
+                return Distribution.Debian;
+            case "ubuntu":
+                return Distribution.Ubuntu;
+        }
+
+        throw new Error("Distribution not supported: " + id);
     }
 
     public async FetchId(connection: MachineConnection)

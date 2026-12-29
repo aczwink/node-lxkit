@@ -20,13 +20,19 @@ import { Injectable } from "@aczwink/acts-util-node";
 import { MachineContext } from "../model/MachineContext";
 import { CommandExecutor } from "./CommandExecutor";
 
-type SystemServiceAction = "enable";
+type SystemServiceAction = "disable" | "enable";
 
 @Injectable
 export class SystemDManager
 {
     constructor(private commandExecutor: CommandExecutor)
     {
+    }
+
+    //Public methods
+    public DisableService(connection: MachineContext, serviceName: string)
+    {
+        return this.ExecuteServiceAction(connection, serviceName, "disable");
     }
     
     public EnableService(connection: MachineContext, serviceName: string)

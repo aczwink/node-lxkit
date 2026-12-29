@@ -27,6 +27,11 @@ export interface CommandExecutionResult
     stdErr: string;
 }
 
+interface FullCommandExecutionArgs extends CommandExecutionArgs
+{
+    expectedExitCode?: number;
+}
+
 @Injectable
 export class CommandExecutor
 {
@@ -66,8 +71,13 @@ export class CommandExecutor
         throw new Error("Unexpected exit code: " + exitCode);
     }
 
+    public async ExecuteCommandAt(connection: MachineConnection, workingDirectory: string, ...command: string[])
+    {
+        await this.ExecuteCommandImpl(connection, command, { expectedExitCode: 0, workingDirectory });
+    }
+
     //Private methods
-    private async ExecuteCommandImpl(connection: MachineConnection, command: string[], args: CommandExecutionArgs & { expectedExitCode?: number })
+    private async ExecuteCommandImpl(connection: MachineConnection, command: string[], args: FullCommandExecutionArgs)
     {
         const tracer = this.commandTracingManager.activeHandler.CreateTracer(this.commandService.CommandToString(command).commandLine);
         

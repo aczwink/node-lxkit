@@ -39,15 +39,14 @@ export class PacmanPackageManager implements DistroPackageManager
         return await this.commandExecutor.ExecuteCommand0Or1(ctx, "pacman", "-Q", packageName);
     }
 
-    public UninstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>
+    public async UninstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>
     {
-        throw new Error("Method not implemented.");
+        await this.commandExecutor.ExecuteCommand(ctx, "sudo", "pacman", "--noconfirm", "-Rns", ...packageNames);
     }
 
     public async UpgradeAllInstalledPackages(ctx: MachineContext): Promise<void>
     {
         await this.commandExecutor.ExecuteCommand(ctx, "sudo", "pacman", "-Sy", "--noconfirm", "archlinux-keyring");
         await this.commandExecutor.ExecuteCommand(ctx, "sudo", "pacman", "-Syu");
-        await this.commandExecutor.ExecuteCommand(ctx, "yay", "-Sua", "--noconfirm");
     }
 }

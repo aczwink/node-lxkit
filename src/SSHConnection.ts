@@ -15,14 +15,16 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
+import crypto from "crypto";
+import path from "path";
 import ssh2 from "ssh2";
-import { CommandExecutionArgs, MachineConnection } from "./model/MachineConnection";
+import { CommandExecutionArgs, FileStatus, FileType, MachineConnection } from "./model/MachineConnection";
 import { GlobalInjector } from "@aczwink/acts-util-node";
 import { CommandService } from "./services/CommandService";
 
 export class SSHConnection implements MachineConnection
 {
-    constructor(private conn: ssh2.Client, private password: string)
+    constructor(private conn: ssh2.Client, private sftp: ssh2.SFTPWrapper, private password: string)
     {
     }
 
@@ -32,12 +34,33 @@ export class SSHConnection implements MachineConnection
         this.conn.end();
     }
 
+    public async CreateDirectory(directoryPath: string): Promise<void>
+    {
+        const attr = {};
+        await new Promise<Error | null>( (resolve, reject) => {
+            this.sftp.mkdir(directoryPath, attr, err => {
+                if(err)
+                    reject(err);
+                else
+                    resolve(null);
+            });
+        });
+    }
+
+    public async CreateTempDirectory(): Promise<string>
+    {
+        const directoryPath = path.join("/tmp", `node-lxkit-${crypto.randomUUID()}`);
+        await this.CreateDirectory(directoryPath);
+        return directoryPath;
+    }
+
     public async ExecuteCommand(command: string[], args: CommandExecutionArgs)
     {
         const cmdSvc = GlobalInjector().Resolve(CommandService);
         const cmd = cmdSvc.CommandToString(command);
 
-        const channel = await this.ExecuteInteractiveCommand(cmd.commandLine, cmd.sudo);
+        const fullCommand = (args.workingDirectory !== undefined) ? `cd ${args.workingDirectory} && ${cmd.commandLine}` : cmd.commandLine;
+        const channel = await this.ExecuteInteractiveCommand(fullCommand, cmd.sudo);
 
         if(args.stdin !== undefined)
             channel.stdin.write(args.stdin);
@@ -59,6 +82,86 @@ export class SSHConnection implements MachineConnection
         });
 
         return exitCode;
+    }
+
+    public async ListDirectoryContents(directoryPath: string): Promise<string[]>
+    {
+        const result = await new Promise<ssh2.FileEntry[]>( (resolve, reject) => {
+            this.sftp.readdir(directoryPath, (err, list) => {
+                if(err)
+                    reject(err);
+                else
+                    resolve(list);
+            });
+        });
+        return result.map(x => x.filename);
+    }
+
+    public async QueryFileStatus(filePath: string): Promise<FileStatus>
+    {
+        const stat = await new Promise<ssh2.Stats>( (resolve, reject) => {
+            this.sftp.stat(filePath, (err, stats) => {
+                if(err)
+                    reject(err);
+                else
+                    resolve(stats);
+            });
+        });
+        return {
+            gid: stat.gid,
+            mode: stat.mode,
+            type: stat.isDirectory() ? FileType.Directory : FileType.RegularFile,
+            uid: stat.uid,
+        };
+    }
+
+    public async ReadFile(filePath: string): Promise<Buffer>
+    {
+        return await new Promise<Buffer>( (resolve, reject) => {
+            this.sftp.readFile(filePath, (err, buffer) => {
+                if(err)
+                    reject(err);
+                else
+                    resolve(buffer);
+            });
+        });
+    }
+
+    public async RemoveDirectory(directoryPath: string): Promise<void>
+    {
+        return await new Promise<void>( (resolve, reject) => {
+            this.sftp.rmdir(directoryPath, err => {
+                if(err)
+                    reject(err);
+                else
+                    resolve();
+            });
+        });
+    }
+
+    public async UnlinkFile(filePath: string): Promise<void>
+    {
+        return new Promise<void>( (resolve, reject) => {
+            this.sftp.unlink(filePath, err => {
+                if(err)
+                    reject(err);
+                else
+                    resolve();
+            });
+        });
+    }
+
+    public async WriteFile(filePath: string, content: Buffer, mode?: number): Promise<void>
+    {
+        const options = (mode === undefined) ? {} : { mode };
+        return new Promise<void>( (resolve, reject) => {
+            this.sftp.writeFile(filePath, content, options, err => {
+                if(err)
+                    reject(err);
+                else
+                    resolve();
+            });
+        });
     }
 
     //Private methods

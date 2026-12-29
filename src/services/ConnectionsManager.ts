@@ -21,7 +21,6 @@ import { MachineContext } from "../model/MachineContext";
 import { LocalhostMachineConnection } from "../LocalhostMachineConnection";
 import { MachineConnection } from "../model/MachineConnection";
 import { DistroInfoService } from "./DistroInfoService";
-import { Distribution } from "../model/Distribution";
 import { SSHConnection } from "../SSHConnection";
 
 @Injectable
@@ -49,32 +48,38 @@ export class ConnectionsManager
             });
         });
 
-        return this.BuildContext(new SSHConnection(conn, config.password));
+        const sftp = await this.GetSFTPWrapper(conn);
+
+        return this.BuildContext(new SSHConnection(conn, sftp, config.password));
     }
 
     //Private methods
     private async BuildContext(connection: MachineConnection): Promise<MachineContext>
     {
         return {
-            distribution: await this.FetchDistribution(connection),
+            distribution: await this.distroInfoService.FetchDistributionType(connection),
             Close: connection.Close.bind(connection),
-            ExecuteCommand: connection.ExecuteCommand.bind(connection)
+            CreateDirectory: connection.CreateDirectory.bind(connection),
+            CreateTempDirectory: connection.CreateTempDirectory.bind(connection),
+            ExecuteCommand: connection.ExecuteCommand.bind(connection),
+            ListDirectoryContents: connection.ListDirectoryContents.bind(connection),
+            QueryFileStatus: connection.QueryFileStatus.bind(connection),
+            ReadFile: connection.ReadFile.bind(connection),
+            RemoveDirectory: connection.RemoveDirectory.bind(connection),
+            UnlinkFile: connection.UnlinkFile.bind(connection),
+            WriteFile: connection.WriteFile.bind(connection),
         };
     }
 
-    private async FetchDistribution(connection: MachineConnection): Promise<Distribution>
+    private GetSFTPWrapper(conn: ssh2.Client)
     {
-        const id = await this.distroInfoService.FetchId(connection);
-        switch(id)
-        {
-            case "arch":
-                return Distribution.Arch;
-            case "debian":
-                return Distribution.Debian;
-            case "ubuntu":
-                return Distribution.Ubuntu;
-        }
-
-        throw new Error("Distribution not supported: " + id);
+        return new Promise<ssh2.SFTPWrapper>( (resolve, reject) => {
+            conn.sftp((err, sftp) => {
+                if(err)
+                    reject(err);
+                else
+                    resolve(sftp);
+            });
+        });
     }
 }

@@ -21,10 +21,33 @@ export interface CommandExecutionArgs
     onNewStdErrData?: (data: string) => void;
     onNewStdOutData?: (data: string) => void;
     stdin?: string;
+    workingDirectory?: string;
+}
+
+export enum FileType
+{
+    Directory,
+    RegularFile,
+}
+
+export interface FileStatus
+{
+    gid: number;
+    mode: number;
+    type: FileType;
+    uid: number;
 }
 
 export interface MachineConnection
 {
     Close(): void;
+    CreateDirectory(directoryPath: string): Promise<void>;
+    CreateTempDirectory(): Promise<string>;
     ExecuteCommand(command: string[], args: CommandExecutionArgs): Promise<number>;
+    ListDirectoryContents(directoryPath: string): Promise<string[]>;
+    QueryFileStatus(filePath: string): Promise<FileStatus>;
+    ReadFile(filePath: string): Promise<Buffer>;
+    RemoveDirectory(directoryPath: string): Promise<void>;
+    UnlinkFile(filePath: string): Promise<void>;
+    WriteFile(filePath: string, content: Buffer, mode?: number): Promise<void>;
 }

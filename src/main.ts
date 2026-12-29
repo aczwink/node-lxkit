@@ -24,11 +24,17 @@ import { StandardStreamsCommandTracingHandler } from "./handlers/StandardStreams
 import { UsersManager } from "./services/UsersManager";
 import { CommandTracingManager } from "./services/CommandTracingManager";
 import { SystemDManager } from "./services/SystemDManager";
+import { DistroInfoService } from "./services/DistroInfoService";
+import { FileType } from "./model/MachineConnection";
+import { FileSystemManager } from "./services/FileSystemManager";
 
 export {
     AURPackageManager,
     CommandTracingManager,
     ConnectionsManager,
+    DistroInfoService,
+    FileSystemManager,
+    FileType,
     MemoryCommandTracingHandler,
     PackageManager,
     StandardStreamsCommandTracingHandler,

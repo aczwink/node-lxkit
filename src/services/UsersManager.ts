@@ -38,6 +38,12 @@ export class UsersManager
         await this.commandExecutor.ExecuteCommand(connection, "sudo", "userdel", linuxUserName);
     }
 
+    public async QueryGroupsOfUser(connection: MachineConnection, linuxUserName: string)
+    {
+        const result = await this.commandExecutor.ExecuteBufferedCommand(connection, "id", "-nG", linuxUserName);
+        return result.stdOut.trim().split(" ");
+    }
+
     public async QueryUserId(connection: MachineConnection, linuxUserName: string)
     {
         const result = await this.commandExecutor.ExecuteBufferedCommand(connection, "id", "-u", linuxUserName);
