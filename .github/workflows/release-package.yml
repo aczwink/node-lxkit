@@ -36,3 +36,17 @@ jobs:
           npm run build
           npm publish
         working-directory: ./
+
+  cleanup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Delete old package versions
+        uses: actions/delete-package-versions@v5
+        with:
+          package-name: '@aczwink/node-lxkit'
+          package-type: npm
+          min-versions-to-keep: 1
+          token: ${{ secrets.GITHUB_TOKEN }}

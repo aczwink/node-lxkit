@@ -18,8 +18,8 @@
 
 import { Injectable } from "@aczwink/acts-util-node";
 import { DistroPackageManager } from "../DistroPackageManager";
-import { MachineContext } from "../../model/MachineContext";
 import { CommandExecutor } from "../../services/CommandExecutor";
+import { MachineConnection } from "../../model/MachineConnection";
 
 @Injectable
 export class PacmanPackageManager implements DistroPackageManager
@@ -29,22 +29,22 @@ export class PacmanPackageManager implements DistroPackageManager
     }
 
     //Public methods
-    public async InstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>
+    public async InstallPackages(ctx: MachineConnection, packageNames: string[]): Promise<void>
     {
         await this.commandExecutor.ExecuteCommand(ctx, "sudo", "pacman", "--needed", "--noconfirm", "-S", ...packageNames);
     }
 
-    public async IsPackageInstalled(ctx: MachineContext, packageName: string): Promise<boolean>
+    public async IsPackageInstalled(ctx: MachineConnection, packageName: string): Promise<boolean>
     {
         return await this.commandExecutor.ExecuteCommand0Or1(ctx, "pacman", "-Q", packageName);
     }
 
-    public async UninstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>
+    public async UninstallPackages(ctx: MachineConnection, packageNames: string[]): Promise<void>
     {
         await this.commandExecutor.ExecuteCommand(ctx, "sudo", "pacman", "--noconfirm", "-Rns", ...packageNames);
     }
 
-    public async UpgradeAllInstalledPackages(ctx: MachineContext): Promise<void>
+    public async UpgradeAllInstalledPackages(ctx: MachineConnection): Promise<void>
     {
         await this.commandExecutor.ExecuteCommand(ctx, "sudo", "pacman", "-Sy", "--noconfirm", "archlinux-keyring");
         await this.commandExecutor.ExecuteCommand(ctx, "sudo", "pacman", "-Syu");

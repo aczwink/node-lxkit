@@ -21,12 +21,13 @@ import { DistroPackageManager } from "../DistroPackageManager";
 import { MachineContext } from "../../model/MachineContext";
 import { CommandExecutor } from "../../services/CommandExecutor";
 import { MachineConnection } from "../../model/MachineConnection";
-import { FileSystemManager } from "../../main";
+import { FileSystemManager } from "../../services/FileSystemManager";
+import { PacmanPackageManager } from "./PacmanPackageManager";
 
 @Injectable
 export class AURPackageManager implements DistroPackageManager
 {
-    constructor(private commandExecutor: CommandExecutor, private fileSystemManager: FileSystemManager)
+    constructor(private commandExecutor: CommandExecutor, private fileSystemManager: FileSystemManager, private pacmanPackageManager: PacmanPackageManager)
     {
     }
 
@@ -36,6 +37,8 @@ export class AURPackageManager implements DistroPackageManager
         const result = await this.commandExecutor.ExecuteCommand0Or1(connection, "command", "-v", "yay");
         if(result)
             return;
+
+        await this.pacmanPackageManager.InstallPackages(connection, ["git"]);
 
         const tmpDir = await this.fileSystemManager.CreateTempDirectory(connection);
         try

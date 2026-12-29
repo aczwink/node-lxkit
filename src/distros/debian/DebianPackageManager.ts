@@ -18,8 +18,8 @@
 
 import { Injectable } from "@aczwink/acts-util-node";
 import { DistroPackageManager } from "../DistroPackageManager";
-import { MachineContext } from "../../model/MachineContext";
 import { CommandExecutor } from "../../services/CommandExecutor";
+import { MachineConnection } from "../../model/MachineConnection";
 
 @Injectable
 export class DebianPackageManager implements DistroPackageManager
@@ -28,25 +28,25 @@ export class DebianPackageManager implements DistroPackageManager
     {
     }
     
-    public async InstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>
+    public async InstallPackages(ctx: MachineConnection, packageNames: string[]): Promise<void>
     {
         await this.commandExecutor.ExecuteCommand(ctx, "sudo", "apt", "-y", "install", ...packageNames);
     }
 
-    public async IsPackageInstalled(connection: MachineContext, packageName: string): Promise<boolean>
+    public async IsPackageInstalled(connection: MachineConnection, packageName: string): Promise<boolean>
     {
         const installedPackages = await this.FetchInstalledPackages(connection);
 
         return await this.CheckIfPackageIsInstalled(connection, installedPackages, packageName, new Set())
     }
 
-    public async UninstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>
+    public async UninstallPackages(ctx: MachineConnection, packageNames: string[]): Promise<void>
     {
         await this.commandExecutor.ExecuteCommand(ctx, "sudo", "DEBIAN_FRONTEND=noninteractive", "apt", "-y", "purge", ...packageNames);
         await this.RemoveUnusedPackages(ctx);
     }
 
-    public async UpgradeAllInstalledPackages(ctx: MachineContext): Promise<void>
+    public async UpgradeAllInstalledPackages(ctx: MachineConnection): Promise<void>
     {
         await this.commandExecutor.ExecuteCommand(ctx, "sudo", "apt-get", "update");
         await this.commandExecutor.ExecuteCommand(ctx, "sudo", "apt-get", "upgrade");
@@ -55,7 +55,7 @@ export class DebianPackageManager implements DistroPackageManager
     }
 
     //Private methods
-    private async CheckIfPackageIsInstalled(ctx: MachineContext, installedPackages: string[], packageName: string, uninstalled: Set<string>): Promise<boolean>
+    private async CheckIfPackageIsInstalled(ctx: MachineConnection, installedPackages: string[], packageName: string, uninstalled: Set<string>): Promise<boolean>
     {
         if(installedPackages.Contains(packageName))
             return true;
@@ -79,7 +79,7 @@ export class DebianPackageManager implements DistroPackageManager
         return childrenResults.Values().Filter(x => x).Any();
     }
 
-    private async FetchInstalledPackages(ctx: MachineContext)
+    private async FetchInstalledPackages(ctx: MachineConnection)
     {
         const aptResult = await this.commandExecutor.ExecuteBufferedCommand(ctx, "apt", "list", "--installed");
         const lines = aptResult.stdOut.split("\n");
@@ -95,7 +95,7 @@ export class DebianPackageManager implements DistroPackageManager
         return result;
     }
 
-    private async RemoveUnusedPackages(ctx: MachineContext)
+    private async RemoveUnusedPackages(ctx: MachineConnection)
     {
         await this.commandExecutor.ExecuteCommand(ctx, "sudo", "apt", "-y", "autoremove");
     }

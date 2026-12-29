@@ -15,12 +15,12 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
-import { MachineContext } from "../model/MachineContext";
+import { MachineConnection } from "../model/MachineConnection";
 
 export interface DistroPackageManager
 {
-    InstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>;
-    IsPackageInstalled(ctx: MachineContext, packageName: string): Promise<boolean>;
-    UninstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>;
-    UpgradeAllInstalledPackages(ctx: MachineContext): Promise<void>;
+    InstallPackages(ctx: MachineConnection, packageNames: string[]): Promise<void>;
+    IsPackageInstalled(ctx: MachineConnection, packageName: string): Promise<boolean>;
+    UninstallPackages(ctx: MachineConnection, packageNames: string[]): Promise<void>;
+    UpgradeAllInstalledPackages(ctx: MachineConnection): Promise<void>;
 }
