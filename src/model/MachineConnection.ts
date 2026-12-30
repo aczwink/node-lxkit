@@ -16,6 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 
+import { Readable } from "stream";
+
 export interface CommandExecutionArgs
 {
     onNewStdErrData?: (data: string) => void;
@@ -34,6 +36,7 @@ export interface FileStatus
 {
     gid: number;
     mode: number;
+    size: number;
     type: FileType;
     uid: number;
 }
@@ -45,9 +48,15 @@ export interface MachineConnection
     CreateTempDirectory(): Promise<string>;
     ExecuteCommand(command: string[], args: CommandExecutionArgs): Promise<number>;
     ListDirectoryContents(directoryPath: string): Promise<string[]>;
-    QueryFileStatus(filePath: string): Promise<FileStatus>;
+    /**
+     * 
+     * @param filePath 
+     * @returns null if file does not exist
+     */
+    QueryFileStatus(filePath: string): Promise<FileStatus | null>;
     ReadFile(filePath: string): Promise<Buffer>;
     RemoveDirectory(directoryPath: string): Promise<void>;
+    StreamFile(filePath: string): Readable;
     UnlinkFile(filePath: string): Promise<void>;
     WriteFile(filePath: string, content: Buffer, mode?: number): Promise<void>;
 }

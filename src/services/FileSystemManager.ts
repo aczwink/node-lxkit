@@ -33,6 +33,12 @@ export class FileSystemManager
         return await connection.ListDirectoryContents(dirPath);
     }
 
+    /**
+     * 
+     * @param connection
+     * @param filePath 
+     * @returns null if file does not exist
+     */
     public async QueryFileStatus(connection: MachineConnection, filePath: string)
     {
         return await connection.QueryFileStatus(filePath);
@@ -62,13 +68,18 @@ export class FileSystemManager
             const childPath = path.join(dirPath, child);
             const status = await this.QueryFileStatus(connection, childPath);
 
-            if(status.type === FileType.Directory)
+            if(status!.type === FileType.Directory)
                 await this.RemoveDirectoryRecursively(connection, childPath);
             else
                 await this.UnlinkFile(connection, childPath);
         }
 
         await this.RemoveDirectory(connection, dirPath);
+    }
+
+    public StreamFile(connection: MachineConnection, filePath: string)
+    {
+        return connection.StreamFile(filePath);
     }
 
     public async UnlinkFile(connection: MachineConnection, filePath: string)

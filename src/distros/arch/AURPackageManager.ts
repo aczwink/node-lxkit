@@ -23,52 +23,55 @@ import { CommandExecutor } from "../../services/CommandExecutor";
 import { MachineConnection } from "../../model/MachineConnection";
 import { FileSystemManager } from "../../services/FileSystemManager";
 import { PacmanPackageManager } from "./PacmanPackageManager";
+import { UsersManager } from "../../services/UsersManager";
+import { RootFileSystemManager } from "../../services/RootFileSystemManager";
 
 @Injectable
 export class AURPackageManager implements DistroPackageManager
 {
-    constructor(private commandExecutor: CommandExecutor, private fileSystemManager: FileSystemManager, private pacmanPackageManager: PacmanPackageManager)
+    constructor(private commandExecutor: CommandExecutor, private fileSystemManager: FileSystemManager, private pacmanPackageManager: PacmanPackageManager, private usersManager: UsersManager, private rootFileSystemManager: RootFileSystemManager)
     {
     }
 
     //Public methods
-    public async EnsureYayIsInstalled(connection: MachineConnection)
+    public async InstallPackages(ctx: MachineContext, packageNames: string[], userName?: string): Promise<void>
     {
-        const result = await this.commandExecutor.ExecuteCommand0Or1(connection, "command", "-v", "yay");
-        if(result)
-            return;
+        await this.commandExecutor.ExecuteCommand(ctx, ...this.GetUserNameCommandArgs(userName), "yay", "--noconfirm", "-S", ...packageNames);
+    }
 
+    public async InstallYay(connection: MachineConnection, userName?: string)
+    {
         await this.pacmanPackageManager.InstallPackages(connection, ["base-devel", "git"]);
 
         const tmpDir = await this.fileSystemManager.CreateTempDirectory(connection);
+        if(userName !== undefined)
+        {
+            const uid = await this.usersManager.QueryUserId(connection, userName);
+            await this.rootFileSystemManager.ChangeOwnerAndGroup(connection, tmpDir, uid!, 0);
+        }
         try
         {
-            await this.commandExecutor.ExecuteCommandAt(connection, tmpDir, "git", "clone", "https://aur.archlinux.org/yay-bin.git");
+            await this.commandExecutor.ExecuteCommandAt(connection, tmpDir, ...this.GetUserNameCommandArgs(userName), "git", "clone", "https://aur.archlinux.org/yay-bin.git");
             const yayDir = path.join(tmpDir, "yay-bin");
-            await this.commandExecutor.ExecuteCommandAt(connection, yayDir, "makepkg", "-s");
-
-            const fileNames = await this.fileSystemManager.ListDirectoryContents(connection, yayDir);
-            const packageFileNames = fileNames.filter(x => x.endsWith(".pkg.tar.zst") && !x.includes("-debug-"));
-            if(packageFileNames.length !== 1)
-                throw new Error("Could not find correct package to install. Found: " + packageFileNames.join(",") + " Possible: " + fileNames.join(","));
-
-            const packagePath = path.join(yayDir, packageFileNames[0]!);
-            await this.commandExecutor.ExecuteCommand(connection, "sudo", "pacman", "--noconfirm", "-U", packagePath);
+            await this.commandExecutor.ExecuteCommandAt(connection, yayDir, ...this.GetUserNameCommandArgs(userName), "makepkg", "-si", "--noconfirm");
         }
         finally
         {
-            await this.fileSystemManager.RemoveDirectoryRecursively(connection, tmpDir);
+            if(userName !== undefined)
+                await this.rootFileSystemManager.RemoveDirectoryRecursively(connection, tmpDir);
+            else
+                await this.fileSystemManager.RemoveDirectoryRecursively(connection, tmpDir);
         }
-    }
-
-    public async InstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>
-    {
-        await this.commandExecutor.ExecuteCommand(ctx, "yay", "--noconfirm", "-S", ...packageNames);
     }
 
     public async IsPackageInstalled(ctx: MachineContext, packageName: string): Promise<boolean>
     {
         return await this.commandExecutor.ExecuteCommand0Or1(ctx, "yay", "-Qq", packageName);
+    }
+
+    public async IsYayInstalled(connection: MachineConnection)
+    {
+        return await this.commandExecutor.ExecuteCommand0Or1(connection, "command", "-v", "yay");
     }
 
     public async UninstallPackages(ctx: MachineContext, packageNames: string[]): Promise<void>
@@ -79,5 +82,14 @@ export class AURPackageManager implements DistroPackageManager
     public async UpgradeAllInstalledPackages(ctx: MachineContext): Promise<void>
     {
         await this.commandExecutor.ExecuteCommand(ctx, "yay", "--noconfirm", "-Sua");
+    }
+
+    //Private methods
+    private GetUserNameCommandArgs(userName?: string)
+    {
+        const args = [];
+        if(userName !== undefined)
+            args.push("sudo", "-u", userName);
+        return args;
     }
 }

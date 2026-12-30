@@ -20,6 +20,17 @@ import { Injectable } from "@aczwink/acts-util-node";
 import { CommandExecutor } from "./CommandExecutor";
 import { MachineConnection } from "../model/MachineConnection";
 
+interface UserCreationOptions
+{
+    comment?: string;
+    /**
+     * If omitted, uses system default.
+     */
+    createHome?: boolean;
+    shell?: "/usr/bin/nologin";
+    uid?: number;
+}
+
 @Injectable
 export class UsersManager
 {
@@ -28,14 +39,33 @@ export class UsersManager
     }
 
     //Public methods
-    public async CreateUser(connection: MachineConnection, uid: number, linuxUserName: string)
+    public async CreateUser(connection: MachineConnection, linuxUserName: string, options: UserCreationOptions)
     {
-        await this.commandExecutor.ExecuteCommand(connection, "sudo", "useradd", "-M", "-u", uid.toString(), /*"-g", primaryLinuxGroupName,*/ linuxUserName);
+        const args = [];
+        if(options.comment !== undefined)
+            args.push("-c", options.comment);
+        if(options.createHome !== undefined)
+        {
+            if(options.createHome)
+                args.push("-m");
+            else
+                args.push("-M");
+        }
+        if(options.shell !== undefined)
+            args.push("--shell", options.shell);
+        if(options.uid !== undefined)
+            args.push("")
+        /*"-g", primaryLinuxGroupName,*/
+
+        await this.commandExecutor.ExecuteCommand(connection, "sudo", "useradd", ...args, linuxUserName);
     }
 
-    public async DeleteUser(connection: MachineConnection, linuxUserName: string)
+    public async DeleteUser(connection: MachineConnection, linuxUserName: string, deleteUserFiles: boolean)
     {
-        await this.commandExecutor.ExecuteCommand(connection, "sudo", "userdel", linuxUserName);
+        const args = [];
+        if(deleteUserFiles)
+            args.push("-r");
+        await this.commandExecutor.ExecuteCommand(connection, "sudo", "userdel", ...args, linuxUserName);
     }
 
     public async QueryGroupsOfUser(connection: MachineConnection, linuxUserName: string)

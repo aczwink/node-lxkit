@@ -66,6 +66,7 @@ export class ConnectionsManager
             QueryFileStatus: connection.QueryFileStatus.bind(connection),
             ReadFile: connection.ReadFile.bind(connection),
             RemoveDirectory: connection.RemoveDirectory.bind(connection),
+            StreamFile: connection.StreamFile.bind(connection),
             UnlinkFile: connection.UnlinkFile.bind(connection),
             WriteFile: connection.WriteFile.bind(connection),
         };

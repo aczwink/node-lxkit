@@ -27,6 +27,7 @@ import { SystemDManager } from "./services/SystemDManager";
 import { DistroInfoService } from "./services/DistroInfoService";
 import { FileType } from "./model/MachineConnection";
 import { FileSystemManager } from "./services/FileSystemManager";
+import { RootFileSystemManager } from "./services/RootFileSystemManager";
 
 export {
     AURPackageManager,
@@ -37,6 +38,7 @@ export {
     FileType,
     MemoryCommandTracingHandler,
     PackageManager,
+    RootFileSystemManager,
     StandardStreamsCommandTracingHandler,
     SystemDManager,
     UsersManager

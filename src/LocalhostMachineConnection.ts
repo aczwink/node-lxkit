@@ -20,6 +20,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { CommandExecutionArgs, FileStatus, FileType, MachineConnection } from "./model/MachineConnection";
+import { Readable } from "stream";
 
 export class LocalhostMachineConnection implements MachineConnection
 {
@@ -70,6 +71,7 @@ export class LocalhostMachineConnection implements MachineConnection
         return {
             gid: stat.gid,
             mode: stat.mode,
+            size: stat.size,
             type: stat.isDirectory() ? FileType.Directory : FileType.RegularFile,
             uid: stat.uid,
         };
@@ -83,6 +85,11 @@ export class LocalhostMachineConnection implements MachineConnection
     public async RemoveDirectory(directoryPath: string): Promise<void>
     {
         await fs.promises.rmdir(directoryPath);
+    }
+
+    public StreamFile(filePath: string): Readable
+    {
+        return fs.createReadStream(filePath);
     }
 
     public async UnlinkFile(filePath: string): Promise<void>

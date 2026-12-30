@@ -21,6 +21,7 @@ import ssh2 from "ssh2";
 import { CommandExecutionArgs, FileStatus, FileType, MachineConnection } from "./model/MachineConnection";
 import { GlobalInjector } from "@aczwink/acts-util-node";
 import { CommandService } from "./services/CommandService";
+import { Readable } from "stream";
 
 export class SSHConnection implements MachineConnection
 {
@@ -97,19 +98,29 @@ export class SSHConnection implements MachineConnection
         return result.map(x => x.filename);
     }
 
-    public async QueryFileStatus(filePath: string): Promise<FileStatus>
+    public async QueryFileStatus(filePath: string): Promise<FileStatus | null>
     {
-        const stat = await new Promise<ssh2.Stats>( (resolve, reject) => {
+        const stat = await new Promise<ssh2.Stats | null>( (resolve, reject) => {
             this.sftp.stat(filePath, (err, stats) => {
-                if(err)
-                    reject(err);
+                if(err !== undefined)
+                {
+                    if((err as any).code === 2)
+                        resolve(null);
+                    else
+                        reject(err);
+                }
                 else
                     resolve(stats);
             });
         });
+
+        if(stat === null)
+            return null;
+
         return {
             gid: stat.gid,
             mode: stat.mode,
+            size: stat.size,
             type: stat.isDirectory() ? FileType.Directory : FileType.RegularFile,
             uid: stat.uid,
         };
@@ -137,6 +148,11 @@ export class SSHConnection implements MachineConnection
                     resolve();
             });
         });
+    }
+
+    public StreamFile(remotePath: string): Readable
+    {
+        return this.sftp.createReadStream(remotePath);
     }
 
     public async UnlinkFile(filePath: string): Promise<void>
